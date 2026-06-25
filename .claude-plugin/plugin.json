@@ -1,0 +1,22 @@
+{
+  "name": "opinionated-css",
+  "displayName": "Opinionated CSS",
+  "version": "1.0.0",
+  "description": "Author, review, and validate CSS and SCSS against an opinionated ITCSS-style house style with accessibility and performance floors baked in.",
+  "author": {
+    "name": "David Greenwald",
+    "url": "https://github.com/davidegreenwald"
+  },
+  "homepage": "https://github.com/davidegreenwald/opinionated-css",
+  "repository": "https://github.com/davidegreenwald/opinionated-css",
+  "license": "MIT",
+  "keywords": [
+    "css",
+    "scss",
+    "itcss",
+    "accessibility",
+    "performance",
+    "design-tokens",
+    "stylesheet"
+  ]
+}
