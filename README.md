@@ -58,6 +58,116 @@ Codifies one house style across four moments of the web-dev workflow:
 - **Verify / audit** — a tool-agnostic verification ladder and an auditing checklist for
   reviewing a stylesheet, yours or someone else's.
 
+## How a stylesheet is structured
+
+The SCSS scaffold is four partials joined by one entry file, plus an optional `_shame.scss`.
+The `@use` order in `style.scss` *is* the cascade order, so the file runs low specificity →
+high. Each partial owns one job, so a reader knows where any rule lives before opening it.
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  style.scss  —  entry                                          │
+│  @use order = cascade order                                    │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                                 │                                
+                                 ▼                                
+                         low specificity                          
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  _settings.scss                                                │
+│  tokens + type system · emits no CSS                           │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                                 │                                
+                                 ▼                                
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  _elements.scss                                                │
+│  bare tags: reset folded in + thin baseline                    │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                                 │                                
+                                 ▼                                
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  _objects.scss                                                 │
+│  mixins + reusable layout primitives                           │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                                 │                                
+                                 ▼                                
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  _components.scss                                              │
+│  named UI blocks, ordered by page scope                        │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                                 │                                
+                                 ▼                                
+┌────────────────────────────────────────────────────────────────┐
+│                                                                │
+│  _shame.scss  (optional, last)                                 │
+│  sanctioned, documented hacks                                  │
+│                                                                │
+└────────────────────────────────────────────────────────────────┘
+                         high specificity                         
+```
+
+The plain-CSS scaffold is the same five sections under comment headers in a single file, with
+tokens as custom properties and the fluid type steps pre-computed to `clamp()` output.
+
+## What "opinionated" looks like in code
+
+Three excerpts from the scaffold, each enforcing one stance.
+
+**One ratio drives both the type scale and the spacing rhythm.** A single `$ratio` feeds the
+fluid type steps and the spacing scale, so type and vertical rhythm move together instead of
+being tuned independently.
+
+```scss
+$ratio:     1.5;   // Perfect Fifth — desktop scale (equals body line-height)
+$ratio-min: 1.2;   // gentler mobile scale so headings don't overwhelm phones
+
+// One fluid step: min uses the gentle ratio, max uses the editorial ratio.
+@function step($n) {
+  @return fluid($text-min * math.pow($ratio-min, $n),
+                $text-max * math.pow($ratio, $n));
+}
+$step-0: step(0); // body 16 → 18px
+$step-3: step(3); // h1   31 → 61px
+
+// Spacing scale — same ratio, anchored to one line of rhythm
+$space-medium: 1.5rem;   // ONE line at line-height 1.5 = the rhythm unit
+$space-large:  2.25rem;  // 1.5 × rhythm
+```
+
+**Layout reflows without a breakpoint.** The grid sets its own column count from the available
+width — no `@media` query. `min(100%, 16rem)` keeps the track from overflowing a viewport
+narrower than the floor.
+
+```scss
+.grid {
+  display: grid;
+  gap: $space-large;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+```
+
+**Low specificity and accessibility floors are the default, not a later pass.** Vertical rhythm
+comes from a scoped owl that spaces the gaps between siblings — never the bare global `* + *`.
+The focus indicator is never removed outright; it shows for keyboard users via `:focus-visible`.
+
+```scss
+// Flow: space the GAPS between siblings, not the elements. Scoped owl, not global.
+.flow > * + * { margin-block-start: $space-medium; }
+
+// Never remove the indicator. Show a ring for keyboard users only.
+:focus-visible { outline: 3px solid $color-focus; outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; } // suppress the pointer-click ring
+```
+
 ## The opinions
 
 Each goal is a stance, not a suggestion:
@@ -101,16 +211,23 @@ The style is strong precisely because it draws hard lines:
 
 The opinions are a synthesis of established, primary work:
 
-- **ITCSS, the specificity graph, `shame.css`, and CSS delivery performance** — Harry Roberts
-  (csswizardry.com).
-- **Every Layout** — Heydon Pickering & Andy Bell. Intrinsic layout primitives.
-- **Utopia** — Trys Mudford & James Gilyead. Fluid type and space via `clamp()`.
-- **Better Web Typography for a Better Web** — Matej Latin. Size, line-height, and measure;
-  one ratio.
-- **The modern CSS reset lineage** — Andy Bell; `box-sizing: border-box` inheritance — Paul
-  Irish.
-- **Baseline, MDN, and web.dev** — the support-status spine.
-- **WCAG 2.1 / 2.2 (W3C WAI)** — the accessibility success criteria a stylesheet can satisfy.
+- **ITCSS, the specificity graph, `shame.css`, and CSS delivery performance** — Harry Roberts,
+  [csswizardry.com](https://csswizardry.com). The layering model and the performance checklist.
+- **Every Layout** — Heydon Pickering & Andy Bell, [every-layout.dev](https://every-layout.dev).
+  Intrinsic layout primitives.
+- **Utopia** — Trys Mudford & James Gilyead, [utopia.fyi](https://utopia.fyi). Fluid type and
+  space via `clamp()`.
+- **Better Web Typography for a Better Web** — Matej Latin,
+  [betterwebtype.com](https://betterwebtype.com). Size, line-height, and measure; one ratio.
+- **The modern CSS reset lineage** — Andy Bell,
+  [A (more) Modern CSS Reset](https://piccalil.li/blog/a-more-modern-css-reset/);
+  `box-sizing: border-box` inheritance — Paul Irish,
+  [box-sizing: border-box FTW](https://www.paulirish.com/2012/box-sizing-border-box-ftw/).
+- **Baseline** ([web.dev/baseline](https://web.dev/baseline)),
+  **MDN** ([developer.mozilla.org](https://developer.mozilla.org)), and
+  **web.dev** ([web.dev](https://web.dev)) — the support-status spine.
+- **WCAG 2.1 / 2.2** — [W3C WAI](https://www.w3.org/WAI/standards-guidelines/wcag/). The
+  accessibility success criteria a stylesheet can satisfy.
 
 ## License
 
